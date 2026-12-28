@@ -1,5 +1,26 @@
-// Safe browser-compatible PDF cache for static GitHub Pages (no bare Vite/npm imports)
 import { normalizeHttpsUrl } from "./sheetCatalog.js";
+
+const PDFJS_ESM_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+const PDFJS_WORKER_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+
+let pdfjsPromise = null;
+
+async function getPdfJs() {
+  if (typeof window === "undefined") return null;
+  if (window.__vitanovaPdfJs) return window.__vitanovaPdfJs;
+  if (!pdfjsPromise) {
+    pdfjsPromise = import(PDFJS_ESM_URL)
+      .then((lib) => {
+        if (lib?.GlobalWorkerOptions) {
+          lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+        }
+        window.__vitanovaPdfJs = lib;
+        return lib;
+      })
+      .catch(() => null);
+  }
+  return pdfjsPromise;
+}
 
 export function isPdfUrl(rawUrl) {
   const safe = normalizeHttpsUrl(rawUrl);
@@ -43,30 +64,164 @@ export class PdfBookTextureCache {
     this.maxCachedPages = maxCachedPages;
     this.sessionId = 0;
     this.docs = new Map();
+    this.docPromises = new Map();
     this.pageCanvases = new Map();
+    this.inFlight = new Map();
   }
+
+  getSafeDpr() {
+    const rawDpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    return Math.min(rawDpr, 1.5);
+  }
+
+  getBucketWidth(requestedWidth) {
+    const w = Math.max(220, Math.min(820, Number.isFinite(requestedWidth) ? requestedWidth : 460));
+    return Math.ceil(w / 64) * 64;
+  }
+
+  getKey(url, pageNum, bucket, dpr) {
+    return `${url}#p${pageNum}@${bucket}x${dpr.toFixed(2)}`;
+  }
+
   bumpSession() {
     this.sessionId += 1;
+    this.inFlight.clear();
     return this.sessionId;
   }
-  cancelAllPageRenders() {}
-  async loadDocument(rawUrl) {
+
+  cancelAllPageRenders() {
+    this.inFlight.clear();
+  }
+
+  touch(key, canvas) {
+    if (this.pageCanvases.has(key)) this.pageCanvases.delete(key);
+    this.pageCanvases.set(key, canvas);
+    while (this.pageCanvases.size > this.maxCachedPages) {
+      const oldest = this.pageCanvases.keys().next().value;
+      if (!oldest) break;
+      const c = this.pageCanvases.get(oldest);
+      this.pageCanvases.delete(oldest);
+      if (c) {
+        c.width = 0;
+        c.height = 0;
+      }
+    }
+  }
+
+  async loadDocument(rawUrl, expectedSessionId = this.sessionId) {
     const url = normalizeHttpsUrl(rawUrl);
     if (!url) throw new Error("Invalid PDF URL");
-    const record = { url, numPages: 1, aspectRatio: 6 / 9 };
-    this.docs.set(url, record);
-    return record;
+    if (this.docs.has(url)) return this.docs.get(url);
+    if (this.docPromises.has(url)) return this.docPromises.get(url);
+
+    const promise = (async () => {
+      try {
+        const pdfjs = await getPdfJs();
+        if (!pdfjs) throw new Error("PDF engine unavailable");
+        const task = pdfjs.getDocument({ url, withCredentials: false, isEvalSupported: false });
+        const doc = await task.promise;
+        if (expectedSessionId !== this.sessionId) {
+          try { doc.destroy(); } catch {}
+          throw new Error("PDF load cancelled");
+        }
+        const firstPage = await doc.getPage(1);
+        const vp = firstPage.getViewport({ scale: 1 });
+        const record = {
+          url,
+          doc,
+          task,
+          numPages: doc.numPages,
+          aspectRatio: vp.width > 0 && vp.height > 0 ? vp.width / vp.height : 6 / 9
+        };
+        this.docs.set(url, record);
+        return record;
+      } finally {
+        this.docPromises.delete(url);
+      }
+    })();
+
+    this.docPromises.set(url, promise);
+    return promise;
   }
-  getCachedPageCanvas() {
+
+  getCachedPageCanvas(rawUrl, pageNum, targetWidth) {
+    const url = normalizeHttpsUrl(rawUrl);
+    if (!url || !pageNum) return null;
+    const key = this.getKey(url, pageNum, this.getBucketWidth(targetWidth), this.getSafeDpr());
+    const found = this.pageCanvases.get(key);
+    if (found) {
+      this.touch(key, found);
+      return found;
+    }
     return null;
   }
-  async getPageCanvas() {
-    return null;
+
+  async getPageCanvas(rawUrl, pageNum, targetWidth, expectedSessionId = this.sessionId) {
+    const url = normalizeHttpsUrl(rawUrl);
+    if (!url || pageNum < 1) return null;
+    const record = await this.loadDocument(url, expectedSessionId);
+    if (expectedSessionId !== this.sessionId || pageNum > record.numPages) return null;
+
+    const dpr = this.getSafeDpr();
+    const bucket = this.getBucketWidth(targetWidth);
+    const key = this.getKey(url, pageNum, bucket, dpr);
+    if (this.pageCanvases.has(key)) {
+      const c = this.pageCanvases.get(key);
+      this.touch(key, c);
+      return c;
+    }
+    if (this.inFlight.has(key)) return this.inFlight.get(key);
+
+    const p = (async () => {
+      try {
+        const page = await record.doc.getPage(pageNum);
+        if (expectedSessionId !== this.sessionId) return null;
+        const baseVp = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (bucket * dpr) / Math.max(1, baseVp.width) });
+        const offscreen = document.createElement("canvas");
+        offscreen.width = Math.max(1, Math.ceil(vp.width));
+        offscreen.height = Math.max(1, Math.ceil(vp.height));
+        const ctx = offscreen.getContext("2d");
+        if (!ctx) return null;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        if (expectedSessionId !== this.sessionId) return null;
+        this.touch(key, offscreen);
+        return offscreen;
+      } finally {
+        this.inFlight.delete(key);
+      }
+    })();
+
+    this.inFlight.set(key, p);
+    return p;
   }
-  prefetchNeighbors() {}
+
+  prefetchNeighbors(rawUrl, centerPage, targetWidth, expectedSessionId = this.sessionId) {
+    const url = normalizeHttpsUrl(rawUrl);
+    const record = this.docs.get(url);
+    if (!record) return;
+    for (const p of [centerPage, centerPage + 1, centerPage - 1]) {
+      if (p >= 1 && p <= record.numPages) {
+        this.getPageCanvas(url, p, targetWidth, expectedSessionId).catch(() => {});
+      }
+    }
+  }
+
   destroy() {
     this.sessionId += 1;
+    this.inFlight.clear();
+    for (const r of this.docs.values()) {
+      try { r.task?.destroy(); } catch {}
+      try { r.doc?.destroy(); } catch {}
+    }
     this.docs.clear();
+    this.docPromises.clear();
+    for (const c of this.pageCanvases.values()) {
+      c.width = 0;
+      c.height = 0;
+    }
     this.pageCanvases.clear();
   }
 }
