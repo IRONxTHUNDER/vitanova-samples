@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; img-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; media-src 'self' https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://docs.google.com https://ironxthunder.github.io https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none';" />
+  <title>Vitanova — Boutique Digital Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-frame">
+    <div id="appShell" class="app-shell">
+      <!-- Collapsible Gemini-Style Left Sidebar -->
+      <aside id="sidebar" class="sidebar" aria-label="Main Navigation">
+        <div class="sidebar-top-bar">
+          <div class="brand-lockup" id="brandExpandTrigger" title="Vitanova Library">
+            <img
+              src="./logo.png"
+              alt="Vitanova"
+              class="brand-exact-logo"
+              data-logo-fallback
+            />
+            <span class="brand-monogram-fallback" style="display:none;">V</span>
+          </div>
+
+          <!-- Gemini-style Sidebar Collapse/Expand Toggle -->
+          <button id="sidebarToggleBtn" class="sidebar-toggle-btn" type="button" aria-label="Toggle navigation sidebar" title="Collapse / Expand Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="16" rx="3"/>
+              <line x1="9" y1="4" x2="9" y2="20"/>
+            </svg>
+          </button>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="home" type="button" title="Home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+            <span class="nav-label">Home</span>
+          </button>
+          <button class="nav-item" data-view="audio" type="button" title="Audio Companion">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2" y="14" width="4" height="6" rx="2"/><rect x="18" y="14" width="4" height="6" rx="2"/></svg>
+            <span class="nav-label">Audio Companion</span>
+          </button>
+          <button class="nav-item" data-view="printables" type="button" title="Printables & Activity">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span class="nav-label">Printables &amp; Activity</span>
+          </button>
+          <button class="nav-item" data-view="parents" type="button" title="Parents' Center">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span class="nav-label">Parents' Center</span>
+          </button>
+        </nav>
+
+        <!-- Bottom Stack: Continue Reading Positioned Above Profile Section -->
+        <div class="sidebar-bottom-stack">
+          <div id="continueReadingCard" class="continue-card">
+            <span class="continue-label">Continue reading</span>
+            <div id="continueBookCover" class="continue-thumb"></div>
+            <div class="continue-progress-track">
+              <div id="continueProgressBar" class="continue-progress-fill" style="width: 35%;"></div>
+            </div>
+            <button id="continueResumeBtn" class="continue-title-btn" type="button">Resume Book &rsaquo;</button>
+          </div>
+
+          <!-- Profile Section (Redirects to Parents' Center & Gmail Sign-In) -->
+          <button id="sidebarProfileBtn" class="profile-footer-btn" type="button" title="Profile & Gmail Sign-In">
+            <span class="profile-avatar" id="profileAvatarInitial">P</span>
+            <div class="profile-meta">
+              <strong id="profileDisplayName">Profile</strong>
+              <span id="profileSubLabel">Sign in with Gmail</span>
+            </div>
+            <span class="profile-chevron">&rsaquo;</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Editorial Library Workspace -->
+      <main class="workspace">
+        <!-- Top Utility Header with Icon-Only Speaker Button -->
+        <div class="utility-header">
+          <div class="mobile-brand">
+            <img
+              src="./logo.png"
+              alt="Vitanova"
+              class="mobile-logo-img"
+              data-logo-fallback
+            />
+            <span class="mobile-brand-name" style="display:none;">VITANOVA</span>
+          </div>
+
+          <div class="utility-right">
+            <!-- Icon-Only Speaker Button (Cut Mark When Off, Sound Waves When On) -->
+            <button id="seasonalMusicBtn" class="speaker-icon-btn" type="button" aria-pressed="false" aria-label="Toggle background music">
+              <svg id="iconSpeakerOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <line x1="22" y1="9" x2="16" y2="15"/>
+                <line x1="16" y1="9" x2="22" y2="15"/>
+              </svg>
+              <svg id="iconSpeakerOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+            </button>
+
+            <button id="mobileProfileBtn" class="mobile-profile-chip" type="button" aria-label="Parent Profile">
+              <span>Parent</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Home-Only Filter & Full-Width Search Bar (Hidden on Audio, Printables, and Parents Views) -->
+        <header id="homeSearchHeader" class="topbar">
+          <div class="search-bar-strip">
+            <div class="filter-pills" role="tablist" aria-label="Shelf filter">
+              <button class="pill-btn active" data-filter="all" type="button">All Series</button>
+              <button class="pill-btn" data-filter="audio" type="button">Audio Books</button>
+              <button class="pill-btn" data-filter="printables" type="button">Activity Sheets</button>
+            </div>
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+              <input id="searchInput" type="search" placeholder="Search Vitanova books, riddles, or series..." aria-label="Search Vitanova books" />
+            </div>
+          </div>
+        </header>
+
+        <!-- Mobile Welcome Card (Home Only) -->
+        <div id="mobileWelcomeCard" class="mobile-welcome-card">
+          <div>
+            <strong>Welcome to Vitanova</strong>
+            <span>Curated Illustrated Books &amp; Audio Stories</span>
+          </div>
+          <span class="chevron">&rsaquo;</span>
+        </div>
+
+        <!-- View 1: Home Bookshelves -->
+        <section id="view-home" class="view-section active">
+          <div class="hero-header-row">
+            <h1 class="hero-heading">Discover New Worlds — Read, Listen &amp; Play</h1>
+          </div>
+          <div id="shelvesContainer" class="shelves-stack"></div>
+        </section>
+
+        <!-- Dedicated Single-Series Landing View (Opened via "Full shelf ->") -->
+        <section id="view-series" class="view-section" hidden>
+          <div class="series-view-top">
+            <button id="backToAllShelvesBtn" class="btn-outline" type="button">&larr; Back to All Shelves</button>
+          </div>
+          <div class="section-banner">
+            <span class="series-tag">Vitanova Collection</span>
+            <h2 id="singleSeriesHeading" class="section-heading">Series Title</h2>
+            <p id="singleSeriesSub" class="section-sub">Explore every title in this series.</p>
+          </div>
+          <div id="singleSeriesShelfContainer" class="shelves-stack"></div>
+        </section>
+
+        <!-- View 2: Audio Companion (Blurred / Darkened with Glowing Coming Soon) -->
+        <section id="view-audio" class="view-section coming-soon-stage" hidden>
+          <div class="coming-soon-backdrop" aria-hidden="true">
+            <div class="section-banner">
+              <span class="series-tag">Read-Along Narration</span>
+              <h2 class="section-heading">Audio Companion</h2>
+              <p class="section-sub">Screen-free narrated stories, jokes, and riddles for bedtime and family travel.</p>
+            </div>
+            <div id="audioGrid" class="catalog-grid"></div>
+          </div>
+          <div class="coming-soon-overlay">
+            <div class="coming-soon-glow-card">
+              <span class="coming-soon-pill">Audio Companion</span>
+              <h2 class="glowing-coming-soon-text">Coming Soon</h2>
+              <p>Studio-voiced stories, playful sound effects, and read-along editions are in production.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Printables & Activity (Blurred / Darkened with Glowing Coming Soon) -->
+        <section id="view-printables" class="view-section coming-soon-stage" hidden>
+          <div class="coming-soon-backdrop" aria-hidden="true">
+            <div class="section-banner">
+              <span class="series-tag">COPPA-Protected Downloads</span>
+              <h2 class="section-heading">Activity &amp; Printables</h2>
+              <p class="section-sub">High-resolution coloring pages, seasonal puzzles, and activity packs.</p>
+            </div>
+            <div id="printablesGrid" class="catalog-grid"></div>
+          </div>
+          <div class="coming-soon-overlay">
+            <div class="coming-soon-glow-card">
+              <span class="coming-soon-pill">Activity &amp; Printables</span>
+              <h2 class="glowing-coming-soon-text">Coming Soon</h2>
+              <p>Printable coloring sheets, puzzle packs, and classroom activities are launching shortly.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 4: Parents' Center (Sign In First; Verification Runs After Clicking Sign In) -->
+        <section id="view-parents" class="view-section" hidden>
+          <div id="parentEntryCard" class="gate-card">
+            <span class="series-tag">Parents' Center</span>
+            <h2>Parents' Center</h2>
+            <p>Sign in with Gmail to save reading bookmarks and access printable activity packs.</p>
+            <button id="startParentSignInBtn" class="btn-primary" type="button">Sign In</button>
+          </div>
+
+          <div id="parentUnlockedState" class="parents-grid" hidden>
+            <!-- Parent Gmail Account Card -->
+            <div class="parent-box">
+              <span class="series-tag">Parent Account</span>
+              <h3>Sign in with Gmail</h3>
+              <p>Connect a parent Gmail address to save reading bookmarks and receive free 20-page printable activity packs.</p>
+              <form id="parentGmailForm" class="email-row" novalidate>
+                <input id="parentEmailInput" type="email" inputmode="email" autocomplete="email" placeholder="yourname@gmail.com" aria-label="Parent Gmail address" />
+                <input id="parentWebsiteHoneypot" class="hp-field" type="text" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" />
+                <button id="parentGmailSubmitBtn" class="btn-gmail" type="submit">
+                  <span>G</span> Continue with Gmail
+                </button>
+              </form>
+              <label class="consent-label">
+                <input id="parentConsentCheck" type="checkbox" />
+                <span>I confirm I am a parent or legal guardian and agree to receive free Vitanova printables and book updates.</span>
+              </label>
+              <p id="emailErrorMsg" class="fc-edition-error parent-email-error" role="alert" hidden></p>
+              <p id="emailStatusMsg" class="status-note"></p>
+              <div class="parent-actions-row">
+                <button id="openPrintablesBtn" class="btn-outline" type="button" hidden>Open Printable Activity Sheet</button>
+                <button id="parentSignOutBtn" class="btn-text-muted" type="button" hidden>Sign out of Parent Profile</button>
+              </div>
+            </div>
+
+            <!-- COPPA Privacy & Support Card -->
+            <div class="parent-box">
+              <span class="series-tag">Safety &amp; Publishing</span>
+              <h3>COPPA Compliance &amp; Support</h3>
+              <p>Vitanova is 100% ad-free with zero child tracking and local-only shelf progress. For support or bulk school orders, reach us at <strong>vitanova.hq@gmail.com</strong>.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Interactive 3D Flipbook Reader Modal -->
+  <div id="readerModal" class="modal-backdrop" hidden>
+    <div class="reader-dialog" role="dialog" aria-modal="true" aria-labelledby="readerBookTitle">
+      <div class="reader-top">
+        <div>
+          <span id="readerSeriesLabel" class="series-tag"></span>
+          <h2 id="readerBookTitle"></h2>
+        </div>
+        <div class="reader-controls">
+          <button id="openFlashcardsBtn" class="btn-outline fc-open-btn" type="button" hidden>Bonus Flashcards</button>
+          <button id="unlockEditionBtn" class="btn-outline" type="button" hidden>Enter Edition Code</button>
+          <button id="closeReaderBtn" class="btn-close" type="button" aria-label="Close book">&times;</button>
+        </div>
+      </div>
+
+      <div id="editionGateBar" class="fc-edition-bar" hidden>
+        <form id="editionGateForm" class="fc-edition-form" novalidate>
+          <label class="fc-edition-label" for="editionGateInput">Edition Code</label>
+          <div class="fc-edition-controls">
+            <input
+              id="editionGateInput"
+              class="fc-edition-input"
+              type="text"
+              placeholder="Enter Edition Code"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <button id="editionGateSubmitBtn" class="fc-edition-submit" type="submit">Unlock Flashcards</button>
+          </div>
+        </form>
+        <p id="editionGateError" class="fc-edition-error" role="alert" hidden></p>
+      </div>
+
+      <div id="readerBookStage" class="reader-stage">
+        <button id="prevPageBtn" class="turn-btn" type="button" aria-label="Previous page">&#8249;</button>
+        <div class="reader-book-slot">
+          <div id="bookPagesContainer" class="book-pages"></div>
+        </div>
+        <button id="nextPageBtn" class="turn-btn" type="button" aria-label="Next page">&#8250;</button>
+      </div>
+
+      <div id="flashcardsStage" class="fc-stage-host" hidden></div>
+
+      <div class="reader-bottom">
+        <span id="pageIndicator" class="page-count"></span>
+        <div class="reaction-strip">
+          <button class="react-btn" data-reaction="LOL!" type="button">LOL!</button>
+          <button class="react-btn" data-reaction="SMILED!" type="button">SMILED!</button>
+          <button class="react-btn" data-reaction="NOPE!" type="button">NOPE!</button>
+        </div>
+        <a id="buyBookBtn" class="btn-amazon" href="#" target="_blank" rel="noopener noreferrer">Buy on Amazon</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Strengthened Two-Step Adult Verification Modal (Not Used on Buy on Amazon) -->
+  <div id="mathGateModal" class="modal-backdrop" hidden>
+    <div class="gate-dialog" role="dialog" aria-modal="true" aria-labelledby="gateHeading">
+      <h3 id="gateHeading">Adult Verification</h3>
+      <p>Complete both steps to continue:</p>
+      <div id="mathQuestion" class="math-prompt">(14 &times; 3) - 9 = ?</div>
+      <input id="mathAnswerInput" type="number" inputmode="numeric" placeholder="Enter math answer" aria-label="Math verification answer" />
+      <p class="gate-phrase-prompt">Type <strong id="gatePhraseTarget">GUARDIAN</strong> exactly (case-sensitive):</p>
+      <input id="parentPhraseInput" type="text" placeholder="Enter word (case-sensitive)" autocomplete="off" aria-label="Case-sensitive verification word" />
+      <p id="mathErrorMsg" class="error-note" hidden>Verification failed — check both the answer and exact word.</p>
+      <div class="gate-actions">
+        <button id="cancelGateBtn" class="btn-outline" type="button">Cancel</button>
+        <button id="confirmGateBtn" class="btn-primary" type="button">Verify &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-Book Edition Code Unlock Bonus Flashcards Modal -->
+  <div id="unlockCodeModal" class="modal-backdrop fc-unlock-modal" hidden>
+    <div class="gate-dialog fc-unlock-dialog" role="dialog" aria-modal="true" aria-labelledby="unlockHeading">
+      <h3 id="unlockHeading">Unlock Bonus Flashcards</h3>
+      <p id="unlockBookDesc">Enter the edition code from this book to unlock Bonus Flashcards on this device.</p>
+      <input
+        id="unlockCodeInput"
+        class="fc-edition-input"
+        type="text"
+        placeholder="Enter Edition Code"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        aria-label="Edition Code"
+      />
+      <p id="unlockErrorMsg" class="fc-edition-error" role="alert" hidden>Edition code does not match this book. Please check and try again.</p>
+      <div class="gate-actions">
+        <button id="cancelUnlockBtn" class="fc-exit-btn" type="button">Cancel</button>
+        <button id="confirmUnlockBtn" class="fc-edition-submit" type="button">Unlock Flashcards</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Printable Activity Sheet Modal (Unlocked via Parents Gate) -->
+  <div id="printableActivityModal" class="modal-backdrop printable-modal" hidden>
+    <div class="printable-dialog" role="dialog" aria-modal="true" aria-labelledby="printableModalTitle">
+      <div class="printable-top">
+        <div>
+          <span class="series-tag">Parents' Center &bull; Unlocked</span>
+          <h3 id="printableModalTitle">Printable Activity Sheet</h3>
+          <p id="printableModalSub" class="printable-sub">Seasonal activity pages ready to download or print.</p>
+        </div>
+        <button id="closePrintableBtn" class="btn-close" type="button" aria-label="Close printable activity sheet">&times;</button>
+      </div>
+
+      <div class="printable-toolbar">
+        <a id="downloadPrintableBtn" class="fc-edition-submit printable-action-btn" href="https://ironxthunder.github.io/vitanova-samples/activities-sample.pdf" target="_blank" rel="noopener noreferrer" download="vitanova-activity-sheet.pdf">Download PDF</a>
+        <button id="printPrintableBtn" class="fc-exit-btn printable-action-btn" type="button">Print Sheet</button>
+      </div>
+
+      <div id="printablePreviewHost" class="printable-preview-host" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Hidden Print-Only Container (Populated for Clean window.print() Output) -->
+  <div id="printableSheetPrintArea" class="printable-sheet-print-area" aria-hidden="true"></div>
+
+  <div id="appToast" class="app-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Hidden Owner-Uploaded Seasonal Background Audio & Custom Page Sound Players -->
+  <audio id="seasonalAudioElement" loop preload="none"></audio>
+  <audio id="pageSoundElement" preload="none"></audio>
+
+  <script type="module" src="./bookshelf.js"></script>
+</body>
+</html>
