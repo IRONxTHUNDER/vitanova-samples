@@ -625,7 +625,7 @@ function renderShelves() {
   if (shelfCardBtn) {
     shelfCardBtn.addEventListener("click", openParentsCenterFromProfile);
   }
-  hydratePdfCoversIn(container);
+  // hydratePdfCoversIn(container);
 }
 
 // Dedicated Single-Series Landing View (Opened via "Full shelf ->")
@@ -1922,10 +1922,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Home Search Input
   const searchInput = document.getElementById("searchInput");
+  let searchTimer = null;
   if (searchInput) {
     searchInput.addEventListener("input", (e) => {
-      searchQuery = e.target.value.trim().toLowerCase();
-      renderShelves();
+      const nextQuery = e.target.value.trim().toLowerCase();
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchQuery = nextQuery;
+        renderShelves();
+      }, 180);
     });
   }
 
